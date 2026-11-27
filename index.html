@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="is">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hestaskrá</title>
+<style>
+:root{color-scheme:light;--ink:#153b32;--muted:#4c645c;--line:#d8e2db;--paper:#f2f6f2;--green:#245b48;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px system-ui,sans-serif}
+header{background:#123a30;color:white}.bar,main{max-width:1060px;margin:auto;padding-inline:clamp(16px,5vw,48px)}.bar{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:750;letter-spacing:.02em}.bar a{color:#e5f0e8;font-size:.9rem}
+main{padding-block:38px 60px}.hero{background:#dcece1;border-radius:22px;padding:clamp(22px,5vw,48px);display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap}h1,h2{margin:0}h1{font:500 clamp(2.8rem,8vw,5rem)/1 Georgia,serif;letter-spacing:-.055em}p{line-height:1.55;margin:.6rem 0}button,.file{cursor:pointer;border-radius:9px;border:1px solid transparent;background:var(--green);color:white;padding:11px 15px;font:600 .92rem system-ui;min-height:44px}button:hover,.file:hover{filter:brightness(.93)}button.secondary,.file{background:white;color:var(--ink);border-color:var(--line)}button:disabled{opacity:.5;cursor:default}
+.panel{margin-top:22px;border:1px solid var(--line);background:white;border-radius:17px;overflow:hidden}.toolbar{padding:20px;display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}.toolbar h2{font-size:1.22rem}.muted{color:var(--muted)}.toolbar p{margin:3px 0;font-size:.9rem}.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+input,textarea{width:100%;padding:11px 12px;border:1px solid #a8b9af;border-radius:8px;color:var(--ink);background:white;font:inherit}.search{width:min(100%,280px)}.empty{text-align:center;padding:40px 18px;border-top:1px solid var(--line)}.empty strong{font-size:1.08rem}.empty p{margin:.4rem 0 1rem}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left}th,td{border-top:1px solid var(--line);padding:12px 20px}th{font-size:.9rem;background:#f8faf8}td:last-child{text-align:right}td .actions{justify-content:end}.id{font:600 .95rem ui-monospace,monospace;white-space:nowrap}.foot{padding:0 3px;font-size:.9rem;margin-top:14px}dialog{width:min(540px,calc(100% - 26px));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:18px;color:var(--ink);padding:24px;box-shadow:0 18px 65px #10291f55}dialog::backdrop{background:#112d24a0}.title{display:flex;justify-content:space-between;align-items:center;gap:10px}.title button{padding:7px 12px}.field{display:block;margin:14px 0;font-weight:600}.field input,.field textarea{margin-top:6px;font-weight:400}.status{min-height:1.5em;color:var(--muted)}a{color:var(--green)}[hidden]{display:none!important}:focus-visible{outline:3px solid #607d29;outline-offset:3px}
+@media(max-width:530px){main{padding-top:20px}th,td{padding:9px 8px}td .actions{justify-content:end}td button{padding:6px 8px}.toolbar{padding:15px}.search{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="bar"><span class="brand">HESTASKRÁ</span><a href="https://www.worldfengur.com/" target="_blank" rel="noopener">Opna WorldFeng</a></div></header>
+<main>
+<section class="hero"><div><h1>Hestaskrá</h1><p>IS-númer, nöfn og örmerkjanúmer hestanna þinna.</p></div><div class="actions"><button data-open-import>Flytja inn lista</button><button id="add" class="secondary">Bæta við hesti</button></div></section>
+<section class="panel" aria-labelledby="list-title">
+<div class="toolbar"><div><h2 id="list-title">Hestarnir mínir</h2><p id="count" class="muted"></p></div><input id="search" class="search" type="search" aria-label="Leita að hesti" placeholder="Leita eftir nafni eða númeri"><button id="export" class="secondary">Sækja CSV</button><button id="clear" class="secondary">Hreinsa lista</button></div>
+<div class="table-wrap" id="table" hidden><table><thead><tr><th scope="col">IS-númer</th><th scope="col">Nafn</th><th scope="col">Örmerkjanúmer</th><th scope="col"><span class="muted">Aðgerðir</span></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="empty" class="empty"><strong id="empty-title"></strong><p class="muted" id="empty-text"></p><button class="secondary" id="empty-import" data-open-import>Flytja inn fyrsta listann</button></div>
+</section>
+<p class="foot muted">Skráin vistast í þessum vafra. Þú getur sótt CSV-afrit til að færa hana á annað tæki.</p>
+<p id="notice" class="status" role="status"></p>
+</main>
+<dialog id="import-dialog" aria-labelledby="import-title">
+<div class="title"><h2 id="import-title">Flytja inn lista</h2><button class="secondary" data-close aria-label="Loka">✕</button></div>
+<p>Í WorldFeng skaltu opna <strong>Heimaréttin → Hrossin mín</strong>. Afritaðu listann og límdu hann hér, eða veldu HTML-, CSV-, TSV- eða TXT-skrá sem inniheldur IS-númer.</p>
+<p>Notaðu fyrirsagnirnar „IS-númer“, „Nafn“ og „Örmerkjanúmer“ í töfluskrá. Aðrir dálkar eru hunsaðir þegar dálkur fyrir IS-númer er til staðar.</p>
+<label class="field">Líma lista<textarea id="paste" rows="6" placeholder="IS-númer;Nafn;Örmerkjanúmer"></textarea></label>
+<label class="field"><input id="replace" type="checkbox" style="width:auto"> Skipta út öllum hestum í skránni</label>
+<div class="actions"><button id="import-text">Flytja inn</button><button class="secondary" id="pick">Velja skrá</button><input id="file" type="file" accept=".htm,.html,.csv,.tsv,.txt" hidden></div>
+<p class="status" id="import-status" role="status"></p>
+</dialog>
+<dialog id="edit-dialog" aria-labelledby="edit-title">
+<form id="edit-form"><div class="title"><h2 id="edit-title">Bæta við hesti</h2><button type="button" class="secondary" data-close aria-label="Loka">✕</button></div>
+<label class="field">IS-númer<input id="number" required autocomplete="off" maxlength="12" autocapitalize="characters" placeholder="IS og 10 tölustafir"></label>
+<label class="field">Nafn (valfrjálst)<input id="horse-name" maxlength="250"></label>
+<label class="field">Örmerkjanúmer (valfrjálst)<input id="microchip" inputmode="numeric" autocomplete="off"></label>
+<div class="actions"><button type="submit">Vista hest</button><button type="button" class="secondary" id="remove" hidden>Eyða úr skrá</button></div>
+<p class="status" id="edit-status" role="status"></p></form>
+</dialog>
+<script>
+const byId = id => document.getElementById(id);
+const storageKey = 'hestaskra.v1';
+const numberPattern = /\bIS\d{10}\b/gi;
+const validNumber = /^IS\d{10}$/;
+let horses = new Map();
+let editing = null;
+try {
+  for (const [id, saved] of JSON.parse(localStorage.getItem(storageKey) || '[]')) {
+    if (!validNumber.test(id)) continue;
+    const name = typeof saved === 'string' ? saved : saved?.name;
+    const microchip = saved?.microchip;
+    horses.set(id, {
+      name: typeof name === 'string' ? name : '',
+      microchip: typeof microchip === 'string' ? microchip : ''
+    });
+  }
+} catch {
+  byId('notice').textContent = 'Ekki tókst að lesa vistaða hestaskrá.';
+}
+function save(next) {
+  localStorage.setItem(storageKey, JSON.stringify([...next]));
+  horses = next;
+  render();
+}
+function tableRows(text, delimiter) {
+  const rows = [];
+  let row = [], value = '', quoted = false;
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (char === '"' && quoted && text[index + 1] === '"') {
+      value += '"';
+      index++;
+    } else if (char === '"' && (quoted || value === '')) {
+      quoted = !quoted;
+    } else if (!quoted && (char === delimiter || char === '\n' || char === '\r')) {
+      row.push(value.trim());
+      value = '';
+      if (char === delimiter) continue;
+      if (char === '\r' && text[index + 1] === '\n') index++;
+      rows.push(row);
+      row = [];
+    } else {
+      value += char;
+    }
+  }
+  row.push(value.trim());
+  rows.push(row);
+  return rows;
+}
+function readHorses(text) {
+  const idHeader = /^(is[- ]?númer|feif(?:[- ]?id)?|fæðingarnúmer|fæðinganúmer|upprunanúmer|númer)$/i;
+  const nameHeader = /^(nafn|name|hross|hrossanafn|nafn hross|nafn hests)$/i;
+  const chipHeader = /^(örmerki|örmerkja?[- ]?númer|microchip(?:[- ]?(?:id|number|no\.?))?|chip(?:[- ]?(?:id|number|no\.?))?|transponder(?:[- ]?number)?)$/i;
+  const template = /^\s*(?:<!doctype|<!--|<html|<table)/i.test(text) ? document.createElement('template') : null;
+  if (template) template.innerHTML = text;
+  const htmlRows = template && Array.from(template.content.querySelectorAll('tr'), row =>
+    Array.from(row.cells, cell => cell.textContent.trim().replace(/\s+/g, ' ')));
+  for (const delimiter of ['\t', ';', ',']) {
+    const rows = htmlRows || tableRows(text.replace(/^\uFEFF/, ''), delimiter);
+    const header = rows.findIndex(row => row.length > 1 && row.some(cell => idHeader.test(cell)));
+    if (header < 0) {
+      if (htmlRows) return new Map();
+      continue;
+    }
+    const idCol = rows[header].findIndex(cell => idHeader.test(cell));
+    const nameCol = rows[header].findIndex(cell => nameHeader.test(cell));
+    const chipCol = rows[header].findIndex(cell => chipHeader.test(cell));
+    const entries = new Map();
+    for (const row of rows.slice(header + 1)) {
+      const id = row[idCol]?.toUpperCase();
+      if (!validNumber.test(id)) continue;
+      const previous = entries.get(id);
+      entries.set(id, {
+        name: row[nameCol] || previous?.name || '',
+        microchip: row[chipCol] || previous?.microchip || ''
+      });
+    }
+    return entries;
+  }
+  return new Map([...text.matchAll(numberPattern)].map(([id]) => [id.toUpperCase(), {name: '', microchip: ''}]));
+}
+function importText(text) {
+  const entries = readHorses(text);
+  if (!entries.size) throw Error('Engin IS-númer fundust. Númerin eiga að byrja á IS og hafa 10 tölustafi.');
+  const replace = byId('replace').checked;
+  if (replace && horses.size && !window.confirm('Skipta út öllum ' + horses.size + ' skráðum hestum fyrir ' + entries.size + ' úr listanum?')) return;
+  const next = replace ? new Map() : new Map(horses);
+  let added = 0, updated = 0;
+  for (const [id, incoming] of entries) {
+    const current = next.get(id);
+    if (!current) {
+      next.set(id, incoming);
+      added++;
+      continue;
+    }
+    const name = current.name || incoming.name;
+    const microchip = current.microchip || incoming.microchip;
+    if (name !== current.name || microchip !== current.microchip) {
+      next.set(id, {name, microchip});
+      updated++;
+    }
+  }
+  save(next);
+  byId('import-dialog').close();
+  byId('paste').value = '';
+  byId('replace').checked = false;
+  byId('search').value = '';
+  render();
+  byId('notice').textContent = 'Innflutningi lokið. Nýir hestar: ' + added + '. Hestar uppfærðir: ' + updated + '.';
+}
+function button(label, action) {
+  const element = document.createElement('button');
+  element.className = 'secondary';
+  element.textContent = label;
+  element.onclick = action;
+  return element;
+}
+async function copy(id) {
+  try {
+    await navigator.clipboard.writeText(id);
+    byId('notice').textContent = id + ' afritað.';
+  } catch {
+    byId('notice').textContent = 'Veldu númerið í töflunni til að afrita það.';
+  }
+}
+function render() {
+  const query = byId('search').value.trim().toLocaleLowerCase('is');
+  const visible = [...horses].filter(([id, {name, microchip}]) => [id, name, microchip].some(value => value.toLocaleLowerCase('is').includes(query)));
+  visible.sort(([idA, {name: a}], [idB, {name: b}]) => (a || idA).localeCompare(b || idB, 'is'));
+  byId('count').textContent = query ? visible.length + ' af ' + horses.size : horses.size + (horses.size === 1 ? ' hestur' : ' hestar');
+  byId('export').disabled = !horses.size;
+  byId('clear').disabled = !horses.size;
+  byId('empty').hidden = !!visible.length;
+  byId('table').hidden = !visible.length;
+  byId('empty-title').textContent = horses.size ? 'Enginn hestur fannst' : 'Engir hestar skráðir';
+  byId('empty-text').textContent = horses.size ? 'Prófaðu annað nafn eða númer.' : 'Flyttu inn hrossalista eða bættu við stökum hesti.';
+  byId('empty-import').hidden = !!horses.size;
+  const fragment = document.createDocumentFragment();
+  for (const [id, {name, microchip}] of visible) {
+    const row = document.createElement('tr');
+    const idCell = row.insertCell();
+    idCell.textContent = id;
+    idCell.className = 'id';
+    row.insertCell().textContent = name || '—';
+    const chipCell = row.insertCell();
+    chipCell.textContent = microchip || '—';
+    chipCell.className = 'id';
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.append(button('Afrita', () => copy(id)), button('Breyta', () => openEdit(id)));
+    row.insertCell().append(actions);
+    fragment.append(row);
+  }
+  byId('rows').replaceChildren(fragment);
+}
+function openEdit(id = null) {
+  editing = id;
+  byId('edit-title').textContent = id ? 'Breyta hesti' : 'Bæta við hesti';
+  byId('number').value = id || '';
+  byId('horse-name').value = horses.get(id)?.name || '';
+  byId('microchip').value = horses.get(id)?.microchip || '';
+  byId('remove').hidden = !id;
+  byId('edit-status').textContent = '';
+  byId('edit-dialog').showModal();
+}
+byId('edit-form').onsubmit = event => {
+  event.preventDefault();
+  const id = byId('number').value.trim().toUpperCase();
+  byId('edit-status').textContent = '';
+  if (!validNumber.test(id)) { byId('edit-status').textContent = 'Sláðu inn IS og 10 tölustafi.'; return; }
+  if (id !== editing && horses.has(id)) { byId('edit-status').textContent = 'Þetta IS-númer er þegar í skránni.'; return; }
+  const next = new Map(horses);
+  if (editing) next.delete(editing);
+  next.set(id, {name: byId('horse-name').value.trim(), microchip: byId('microchip').value.trim()});
+  try {
+    save(next);
+    byId('edit-dialog').close();
+    byId('notice').textContent = id + ' vistað.';
+  } catch { byId('edit-status').textContent = 'Vafrinn gat ekki vistað breytinguna.'; }
+};
+byId('remove').onclick = () => {
+  if (!window.confirm('Eyða ' + editing + ' úr hestaskránni?')) return;
+  const next = new Map(horses);
+  next.delete(editing);
+  try {
+    save(next);
+    byId('edit-dialog').close();
+    byId('notice').textContent = editing + ' var fjarlægt.';
+  } catch { byId('edit-status').textContent = 'Vafrinn gat ekki vistað breytinguna.'; }
+};
+byId('clear').onclick = () => {
+  if (!horses.size || !window.confirm('Hreinsa listann? Öll IS-númer, nöfn og örmerki verða fjarlægð úr hestaskránni.')) return;
+  try {
+    save(new Map());
+    byId('search').value = '';
+    render();
+    byId('notice').textContent = 'Hestaskráin hefur verið tæmd.';
+  } catch {
+    byId('notice').textContent = 'Vafrinn gat ekki hreinsað hestaskrána.';
+  }
+};
+function csvCell(value) {
+  if (/^[\s]*[=+@-]|^[\t\r\n]/.test(value)) value = "'" + value;
+  return '"' + value.replaceAll('"', '""') + '"';
+}
+byId('export').onclick = () => {
+  const lines = ['IS-númer;Nafn;Örmerkjanúmer'];
+  for (const [id, {name, microchip}] of horses) {
+    lines.push([id, csvCell(name), csvCell(microchip)].join(';'));
+  }
+  const url = URL.createObjectURL(new Blob(['\uFEFF', lines.join('\r\n')], {type:'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'hestaskra.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+};
+document.querySelectorAll('[data-open-import]').forEach(item => item.onclick = () => {
+  byId('import-status').textContent = '';
+  byId('import-dialog').showModal();
+});
+document.querySelectorAll('[data-close]').forEach(item => item.onclick = () => item.closest('dialog').close());
+byId('add').onclick = () => openEdit();
+byId('search').oninput = render;
+byId('import-text').onclick = () => {
+  try { importText(byId('paste').value); }
+  catch (error) { byId('import-status').textContent = error.message; }
+};
+byId('pick').onclick = () => byId('file').click();
+byId('file').onchange = async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    if (!/\.(html?|csv|tsv|txt)$/i.test(file.name)) throw Error('Veldu HTML-, CSV-, TSV- eða TXT-skrá.');
+    const bytes = await file.arrayBuffer();
+    let contents = new TextDecoder().decode(bytes);
+    if (contents.includes('\uFFFD')) contents = new TextDecoder('windows-1252').decode(bytes);
+    importText(contents);
+  } catch (error) { byId('import-status').textContent = error.message; }
+  finally { event.target.value = ''; }
+};
+render();
+</script>
+</body>
+</html>
